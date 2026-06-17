@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "id": "seongnam_announcements",
+      "name": "성남시청 고시·공고 (HTML)",
+      "url": "https://www.seongnam.go.kr/city/seongnamNews/notice.do",
+      "type": "html_scrape",
+      "selector": "span.title a, td.subject a, a.title, .board-list .title a, td.left a, .subject a",
+      "enabled": true
+    }
+  ],
+  "notices": [],
+  "settings": {
+    "slackEnabled": false,
+    "slackWebhookUrl": "",
+    "discordEnabled": false,
+    "discordWebhookUrl": "",
+    "emailEnabled": false,
+    "emailRecipient": "",
+    "telegramEnabled": false,
+    "telegramBotToken": "",
+    "telegramChatId": ""
+  },
+  "logs": [],
+  "config": {
+    "intervalMinutes": 30,
+    "autoFetchEnabled": true
+  },
+  "sentEmails": []
+}

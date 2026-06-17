@@ -22,7 +22,7 @@ function generateId(title: string, link: string): string {
 /**
  * Fetches content with proper request headers
  */
-async function fetchWithHeaders(url: string, method: 'GET' | 'POST' = 'GET', body?: string, timeoutMs = 8000): Promise<string> {
+async function fetchWithHeaders(url: string, method: 'GET' | 'POST' = 'GET', body?: string, timeoutMs = 25000): Promise<string> {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
 

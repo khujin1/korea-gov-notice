@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
 import { load } from 'cheerio';
 import crypto from 'crypto';
 import { NoticeItem, NoticeSource, DatabaseSchema } from '../types';
@@ -20,11 +22,11 @@ function generateId(title: string, link: string): string {
 /**
  * Fetches content with proper request headers
  */
-async function fetchWithHeaders(url: string, timeoutMs = 8000): Promise<string> {
+async function fetchWithHeaders(url: string, method: 'GET' | 'POST' = 'GET', body?: string, timeoutMs = 8000): Promise<string> {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
 
-  const headers = {
+  const headers: Record<string, string> = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
     'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7',
@@ -32,9 +34,15 @@ async function fetchWithHeaders(url: string, timeoutMs = 8000): Promise<string> 
     'Pragma': 'no-cache'
   };
 
+  if (method === 'POST') {
+    headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  }
+
   try {
     const response = await fetch(url, {
+      method,
       headers,
+      body: method === 'POST' ? body : undefined,
       signal: controller.signal
     });
 
@@ -103,7 +111,7 @@ async function crawlSource(source: NoticeSource): Promise<Omit<NoticeItem, 'id' 
   
   addLog('crawler', 'info', `크롤링 시작: ${source.name}`);
   
-  const content = await fetchWithHeaders(source.url);
+  const content = await fetchWithHeaders(source.url, source.method || 'GET', source.body);
 
   if (source.type === 'rss') {
     const $ = load(content, { xmlMode: true });
@@ -149,10 +157,21 @@ async function crawlSource(source: NoticeSource): Promise<Omit<NoticeItem, 'id' 
     const selector = source.selector || '.board-list td.subject a, td.title a, .lst-board td.subject a, .subject a';
 
     $(selector).each((i, el) => {
-      if (i >= 15) return; // Limit lists
+      if (i >= 20) return; // Limit lists
 
-      const title = $(el).text().trim().replace(/\s+/g, ' ');
+      let title = $(el).attr('title') || $(el).text();
+      title = title.trim().replace(/\s+/g, ' ');
       let href = $(el).attr('href');
+      const onclick = $(el).attr('onclick');
+
+      // Check if it is a detail link via searchDetail('12345') script
+      if (onclick && onclick.includes('searchDetail')) {
+        const match = onclick.match(/searchDetail\('(\d+)'\)/);
+        if (match) {
+          const detailId = match[1];
+          href = `https://www.seongnam.go.kr/notice/publicNotice.do?menuIdx=1000499&not_ancmt_mgt_no=${detailId}`;
+        }
+      }
 
       if (title && href) {
         // Resolve absolute URL
@@ -160,6 +179,8 @@ async function crawlSource(source: NoticeSource): Promise<Omit<NoticeItem, 'id' 
           href = `${parsedUrl.protocol}//${parsedUrl.host}${href}`;
         } else if (href.startsWith('?')) {
           href = `${source.url}${href}`;
+        } else if (href.startsWith('#link')) {
+          // Do nothing, already processed onclick
         } else if (!href.startsWith('http')) {
           const basePath = source.url.substring(0, source.url.lastIndexOf('/') + 1);
           href = `${basePath}${href}`;

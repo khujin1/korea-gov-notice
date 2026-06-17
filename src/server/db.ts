@@ -18,6 +18,16 @@ const DEFAULT_SOURCES: NoticeSource[] = [
     type: 'html_scrape',
     selector: 'span.title a, td.subject a, a.title, .board-list .title a, td.left a, .subject a',
     enabled: true
+  },
+  {
+    id: 'seongnam_public_notice_electricity',
+    name: '성남시청 고시공고 (전기 검색)',
+    url: 'https://eminwon.seongnam.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do',
+    type: 'html_scrape',
+    method: 'POST',
+    body: 'jndinm=OfrNotAncmtEJB&context=NTIS&method=selectListOfrNotAncmt&methodnm=selectListOfrNotAncmtHomepage&not_ancmt_se_code=01,02,03,04,05,06,07&homepage_pbs_yn=Y&subCheck=Y&epcCheck=Y&countYn=Y&title=%EA%B3%A0%EC%8B%9C%EA%B3%B5%EA%B3%A0&pageIndex=&Key=B_Subject&not_ancmt_sj=%EC%A0%84%EA%B8%B0&not_ancmt_cn=&dept_nm=&ofr_pageSize=20',
+    selector: '.tblWrap tbody tr td.title a',
+    enabled: true
   }
 ];
 
@@ -120,7 +130,7 @@ export function readDb(): DatabaseSchema {
 
     // Filter and keep ONLY Seongnam sources
     const originalCount = db.sources.length;
-    db.sources = db.sources.filter(s => s.id === 'seongnam_announcements' || s.name.includes('성남'));
+    db.sources = db.sources.filter(s => s.id === 'seongnam_announcements' || s.id === 'seongnam_public_notice_electricity' || s.name.includes('성남'));
     if (db.sources.length !== originalCount) {
       updated = true;
     }

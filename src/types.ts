@@ -12,6 +12,8 @@ export interface NoticeSource {
   type: SourceType;
   enabled: boolean;
   selector?: string; // CSS selector of notice title elements for html scraping
+  method?: 'GET' | 'POST';
+  body?: string;
 }
 
 export interface NoticeItem {
